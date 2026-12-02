@@ -15,5 +15,5 @@ import (
 type Logarithmic struct{}
 
 func (Logarithmic) Next(interval time.Duration, attempt int) time.Duration {
-	return interval * time.Duration(math.Log(float64(attempt)+1))
+	return time.Duration(float64(interval) * math.Log(float64(attempt)+1))
 }
