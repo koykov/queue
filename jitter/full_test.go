@@ -21,25 +21,25 @@ func TestFull(t *testing.T) {
 		{
 			name:     "zero draw",
 			interval: interval,
-			gen:      stuckRNG{v: 0},
+			gen:      mockRNG{v: 0},
 			want:     0,
 		},
 		{
 			name:     "middle draw",
 			interval: interval,
-			gen:      stuckRNG{v: int64(50 * time.Millisecond)},
+			gen:      mockRNG{v: int64(50 * time.Millisecond)},
 			want:     50 * time.Millisecond,
 		},
 		{
 			name:     "last nanosecond",
 			interval: interval,
-			gen:      stuckRNG{v: int64(interval) - 1},
+			gen:      mockRNG{v: int64(interval) - 1},
 			want:     interval - time.Nanosecond,
 		},
 		{
 			name:     "single nanosecond",
 			interval: time.Nanosecond,
-			gen:      stuckRNG{v: 0},
+			gen:      mockRNG{v: 0},
 			want:     0,
 		},
 		{

@@ -24,25 +24,25 @@ func TestHalf(t *testing.T) {
 		{
 			name:     "zero draw returns half",
 			interval: interval,
-			gen:      stuckRNG{v: 0},
+			gen:      mockRNG{v: 0},
 			want:     half,
 		},
 		{
 			name:     "middle draw",
 			interval: interval,
-			gen:      stuckRNG{v: int64(half / 2)},
+			gen:      mockRNG{v: int64(half / 2)},
 			want:     half + half/2,
 		},
 		{
 			name:     "last nanosecond",
 			interval: interval,
-			gen:      stuckRNG{v: int64(half) - 1},
+			gen:      mockRNG{v: int64(half) - 1},
 			want:     interval - time.Nanosecond,
 		},
 		{
 			name:     "odd interval truncates half",
 			interval: 3 * time.Nanosecond,
-			gen:      stuckRNG{v: 0},
+			gen:      mockRNG{v: 0},
 			want:     time.Nanosecond,
 		},
 		{

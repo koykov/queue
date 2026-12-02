@@ -106,7 +106,7 @@ func TestDecorrelated(t *testing.T) {
 			if !c.noNew {
 				// A fixed source makes the first draw deterministic:
 				// rand.Int63n(3*interval) returns draw%(3*interval).
-				j.New = func() rand.Source64 { return stuckSource{v: c.draw} }
+				j.New = func() rand.Source64 { return mockSource{v: c.draw} }
 			}
 			if c.wantPanic {
 				defer func() {
