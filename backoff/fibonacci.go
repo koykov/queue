@@ -17,7 +17,7 @@ import (
 type Fibonacci struct{}
 
 func (Fibonacci) Next(interval time.Duration, attempt int) time.Duration {
-	if attempt > 93 {
+	if attempt >= len(fibtable) {
 		return math.MaxInt64
 	}
 	return interval * fibtable[attempt]
