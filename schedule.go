@@ -122,6 +122,7 @@ func (s *Schedule) parse(raw string, target int) (t uint32, err error) {
 			return
 		default:
 			t = uint32(23*msHour + 59*msMin + 59*msSec + 999*msItself)
+			return
 		}
 	}
 	if x := reHMSMs.FindStringSubmatch(raw); len(x) > 0 {
