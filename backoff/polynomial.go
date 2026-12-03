@@ -13,9 +13,21 @@ import (
 // * 3rd step - 27 second
 // * ...
 type Polynomial struct {
+	base
+	// Power of the polynomial.
 	K uint64
+	// MaxDelay caps the calculated delay. Zero means defaultMaxDelay (24 hours).
+	MaxDelay time.Duration
 }
 
 func (b Polynomial) Next(interval time.Duration, attempt int) time.Duration {
-	return interval * time.Duration(math.Pow(float64(attempt), float64(b.K)))
+	maxDelay, ok := b.eval(interval, b.MaxDelay, attempt)
+	if !ok {
+		return 0
+	}
+	mult := math.Pow(float64(attempt), float64(b.K))
+	if mult >= float64(maxDelay)/float64(interval) {
+		return maxDelay
+	}
+	return time.Duration(float64(interval) * mult)
 }

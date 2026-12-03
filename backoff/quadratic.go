@@ -1,9 +1,6 @@
 package backoff
 
-import (
-	"math"
-	"time"
-)
+import "time"
 
 // Quadratic grows interval by formula `value*n^2`
 // where `n` - number of attempts.
@@ -12,8 +9,20 @@ import (
 // * 2nd step - 4 second
 // * 3rd step - 9 second
 // * ...
-type Quadratic struct{}
+type Quadratic struct {
+	base
+	// MaxDelay caps the calculated delay. Zero means defaultMaxDelay (24 hours).
+	MaxDelay time.Duration
+}
 
-func (Quadratic) Next(interval time.Duration, attempt int) time.Duration {
-	return interval * time.Duration(math.Pow(float64(attempt), 2))
+func (b Quadratic) Next(interval time.Duration, attempt int) time.Duration {
+	maxDelay, ok := b.eval(interval, b.MaxDelay, attempt)
+	if !ok || attempt == 0 {
+		return 0
+	}
+	mx, a := int64(maxDelay/interval), int64(attempt)
+	if a > mx/a {
+		return maxDelay
+	}
+	return interval * time.Duration(a*a)
 }

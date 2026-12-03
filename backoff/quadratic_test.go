@@ -6,12 +6,16 @@ import (
 )
 
 func TestQuadratic(t *testing.T) {
-	const interval = time.Second
+	const (
+		interval = time.Second
+		day      = 24 * time.Hour
+	)
 
 	cases := []struct {
 		name     string
 		interval time.Duration
 		attempt  int
+		max      time.Duration
 		want     time.Duration
 	}{
 		{
@@ -50,11 +54,49 @@ func TestQuadratic(t *testing.T) {
 			attempt:  3,
 			want:     900 * time.Millisecond,
 		},
+		{
+			name:     "last attempt under default limit",
+			interval: interval,
+			attempt:  293,
+			want:     85849 * interval,
+		},
+		{
+			name:     "over default limit",
+			interval: interval,
+			attempt:  294,
+			want:     day,
+		},
+		{
+			name:     "custom limit not reached",
+			interval: interval,
+			attempt:  7,
+			max:      time.Minute,
+			want:     49 * interval,
+		},
+		{
+			name:     "custom limit",
+			interval: interval,
+			attempt:  8,
+			max:      time.Minute,
+			want:     time.Minute,
+		},
+		{
+			name:     "zero interval",
+			interval: 0,
+			attempt:  5,
+			want:     0,
+		},
+		{
+			name:     "negative attempt",
+			interval: interval,
+			attempt:  -1,
+			want:     0,
+		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := Quadratic{}
+			b := Quadratic{MaxDelay: c.max}
 			if got := b.Next(c.interval, c.attempt); got != c.want {
 				t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
 			}

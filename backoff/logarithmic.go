@@ -12,8 +12,20 @@ import (
 // * 2nd step - 11 second
 // * 3rd step - 14 second
 // * ...
-type Logarithmic struct{}
+type Logarithmic struct {
+	base
+	// MaxDelay caps the calculated delay. Zero means defaultMaxDelay (24 hours).
+	MaxDelay time.Duration
+}
 
-func (Logarithmic) Next(interval time.Duration, attempt int) time.Duration {
-	return time.Duration(float64(interval) * math.Log(float64(attempt)+1))
+func (b Logarithmic) Next(interval time.Duration, attempt int) time.Duration {
+	maxDelay, ok := b.eval(interval, b.MaxDelay, attempt)
+	if !ok {
+		return 0
+	}
+	mult := math.Log(float64(attempt) + 1)
+	if mult >= float64(maxDelay)/float64(interval) {
+		return maxDelay
+	}
+	return time.Duration(float64(interval) * mult)
 }

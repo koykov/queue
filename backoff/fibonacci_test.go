@@ -9,6 +9,7 @@ import (
 func TestFibonacci(t *testing.T) {
 	const (
 		interval = time.Second
+		day      = 24 * time.Hour
 		unit     = time.Nanosecond
 	)
 
@@ -16,6 +17,7 @@ func TestFibonacci(t *testing.T) {
 		name     string
 		interval time.Duration
 		attempt  int
+		max      time.Duration
 		want     time.Duration
 	}{
 		{
@@ -61,32 +63,65 @@ func TestFibonacci(t *testing.T) {
 			want:     144 * time.Millisecond,
 		},
 		{
-			// F(92) is the last value that still fits into time.Duration
+			name:     "custom limit not reached",
+			interval: time.Millisecond,
+			attempt:  20,
+			max:      day,
+			want:     6765 * time.Millisecond,
+		},
+		{
+			// F(92) is the last table value that fits into time.Duration
 			// with a one nanosecond interval.
 			name:     "table end",
 			interval: unit,
 			attempt:  92,
+			max:      time.Duration(math.MaxInt64),
 			want:     time.Duration(7540113804746346429),
 		},
 		{
 			// The attempt equal to the table length must be handled by the
-			// overflow guard, not by the table lookup.
+			// limit, not by the table lookup.
 			name:     "table length",
 			interval: interval,
 			attempt:  93,
-			want:     time.Duration(math.MaxInt64),
+			want:     day,
 		},
 		{
 			name:     "over the table",
 			interval: interval,
 			attempt:  1000,
-			want:     time.Duration(math.MaxInt64),
+			want:     day,
+		},
+		{
+			name:     "over default limit",
+			interval: interval,
+			attempt:  60,
+			want:     day,
+		},
+		{
+			name:     "custom limit",
+			interval: time.Millisecond,
+			attempt:  20,
+			max:      time.Second,
+			want:     time.Second,
+		},
+		{
+			name:     "zero interval",
+			interval: 0,
+			attempt:  5,
+			want:     0,
+		},
+		{
+			name:     "negative attempt",
+			interval: interval,
+			attempt:  -1,
+			want:     0,
 		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := Fibonacci{}
+			b := Fibonacci{MaxDelay: c.max}
 			if got := b.Next(c.interval, c.attempt); got != c.want {
 				t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
 			}

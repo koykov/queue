@@ -1,9 +1,6 @@
 package backoff
 
-import (
-	"math"
-	"time"
-)
+import "time"
 
 // Exponential grows interval by formula `value*2^n`
 // where `n` - number of attempts.
@@ -13,8 +10,20 @@ import (
 // * 3rd step - 4 second
 // * 4th step - 8 second
 // * ...
-type Exponential struct{}
+type Exponential struct {
+	base
+	// MaxDelay caps the calculated delay. Zero means defaultMaxDelay (24 hours).
+	MaxDelay time.Duration
+}
 
-func (Exponential) Next(interval time.Duration, attempt int) time.Duration {
-	return interval * time.Duration(math.Pow(2, float64(attempt)))
+func (b Exponential) Next(interval time.Duration, attempt int) time.Duration {
+	maxDelay, ok := b.eval(interval, b.MaxDelay, attempt)
+	if !ok {
+		return 0
+	}
+	// 2^attempt must fit into maxDelay/interval, otherwise the multiplication overflows.
+	if attempt >= 63 || int64(1)<<uint(attempt) > int64(maxDelay/interval) {
+		return maxDelay
+	}
+	return interval * time.Duration(int64(1)<<uint(attempt))
 }
