@@ -1,9 +1,6 @@
 package backoff
 
-import (
-	"math"
-	"time"
-)
+import "time"
 
 // Fibonacci grows interval by formula `value*F(N)`
 // where `n` - number of attempts and `F` - Fibonacci function.
@@ -14,11 +11,19 @@ import (
 // * 4th step - 3 second
 // * 5th step - 5 second
 // * ...
-type Fibonacci struct{}
+type Fibonacci struct {
+	base
+	// MaxDelay caps the calculated delay. Zero means defaultMaxDelay (24 hours).
+	MaxDelay time.Duration
+}
 
-func (Fibonacci) Next(interval time.Duration, attempt int) time.Duration {
-	if attempt >= len(fibtable) {
-		return math.MaxInt64
+func (b Fibonacci) Next(interval time.Duration, attempt int) time.Duration {
+	maxDelay, ok := b.eval(interval, b.MaxDelay, attempt)
+	if !ok {
+		return 0
+	}
+	if attempt >= len(fibtable) || fibtable[attempt] > maxDelay/interval {
+		return maxDelay
 	}
 	return interval * fibtable[attempt]
 }

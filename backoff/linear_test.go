@@ -6,12 +6,16 @@ import (
 )
 
 func TestLinear(t *testing.T) {
-	const interval = time.Second
+	const (
+		interval = time.Second
+		day      = 24 * time.Hour
+	)
 
 	cases := []struct {
 		name     string
 		interval time.Duration
 		attempt  int
+		max      time.Duration
 		want     time.Duration
 	}{
 		{
@@ -44,11 +48,55 @@ func TestLinear(t *testing.T) {
 			attempt:  4,
 			want:     time.Second,
 		},
+		{
+			name:     "at default limit",
+			interval: interval,
+			attempt:  86400,
+			want:     day,
+		},
+		{
+			name:     "over default limit",
+			interval: interval,
+			attempt:  86401,
+			want:     day,
+		},
+		{
+			name:     "custom limit not reached",
+			interval: interval,
+			attempt:  59,
+			max:      time.Minute,
+			want:     59 * time.Second,
+		},
+		{
+			name:     "custom limit",
+			interval: interval,
+			attempt:  90,
+			max:      time.Minute,
+			want:     time.Minute,
+		},
+		{
+			name:     "zero interval",
+			interval: 0,
+			attempt:  5,
+			want:     0,
+		},
+		{
+			name:     "negative interval",
+			interval: -interval,
+			attempt:  5,
+			want:     0,
+		},
+		{
+			name:     "negative attempt",
+			interval: interval,
+			attempt:  -1,
+			want:     0,
+		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := Linear{}
+			b := Linear{MaxDelay: c.max}
 			if got := b.Next(c.interval, c.attempt); got != c.want {
 				t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
 			}

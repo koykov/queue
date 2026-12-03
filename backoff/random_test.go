@@ -11,12 +11,12 @@ func TestRandom(t *testing.T) {
 	const interval = 100 * time.Millisecond
 
 	cases := []struct {
-		name      string
-		interval  time.Duration
-		attempt   int
-		gen       rng.Interface
-		want      time.Duration
-		wantPanic bool
+		name     string
+		interval time.Duration
+		attempt  int
+		gen      rng.Interface
+		want     time.Duration
+		lo, hi   time.Duration
 	}{
 		{
 			name:     "zero draw",
@@ -45,33 +45,39 @@ func TestRandom(t *testing.T) {
 			want:     interval / 2,
 		},
 		{
-			name:      "zero interval panics",
-			interval:  0,
-			gen:       mockRNG{v: 0},
-			wantPanic: true,
+			// Without an explicit RNG a math/rand based pool is used.
+			name:     "default rng stays in range",
+			interval: interval,
+			lo:       interval / 2,
+			hi:       interval/2 + interval,
 		},
 		{
-			// Unlike the jitter implementations Random has no default RNG.
-			name:      "nil rng panics",
-			interval:  interval,
-			wantPanic: true,
+			name:     "zero interval",
+			interval: 0,
+			gen:      mockRNG{v: 0},
+			want:     0,
+		},
+		{
+			name:     "negative interval",
+			interval: -interval,
+			gen:      mockRNG{v: 0},
+			want:     0,
 		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			b := &Random{RNG: c.gen}
-			if c.wantPanic {
-				defer func() {
-					if recover() == nil {
-						t.Fatalf("Next(%v, %d) did not panic", c.interval, c.attempt)
-					}
-				}()
-				_ = b.Next(c.interval, c.attempt)
+			if c.gen != nil {
+				if got := b.Next(c.interval, c.attempt); got != c.want {
+					t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
+				}
 				return
 			}
-			if got := b.Next(c.interval, c.attempt); got != c.want {
-				t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
+			for i := 0; i < 1000; i++ {
+				if got := b.Next(c.interval, c.attempt); got < c.lo || got >= c.hi {
+					t.Fatalf("Next #%d (%v, %d) = %v, want in [%v, %v)", i, c.interval, c.attempt, got, c.lo, c.hi)
+				}
 			}
 		})
 	}

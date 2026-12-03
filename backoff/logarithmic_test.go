@@ -6,12 +6,16 @@ import (
 )
 
 func TestLogarithmic(t *testing.T) {
-	const interval = time.Second
+	const (
+		interval = time.Second
+		day      = 24 * time.Hour
+	)
 
 	cases := []struct {
 		name     string
 		interval time.Duration
 		attempt  int
+		max      time.Duration
 		want     time.Duration
 	}{
 		{
@@ -70,11 +74,52 @@ func TestLogarithmic(t *testing.T) {
 			attempt:  2,
 			want:     10986122886 * time.Nanosecond,
 		},
+		{
+			// 24h * ln(2).
+			name:     "under default limit",
+			interval: day,
+			attempt:  1,
+			want:     59887916400379 * time.Nanosecond,
+		},
+		{
+			// 24h * ln(4) exceeds the default limit.
+			name:     "over default limit",
+			interval: day,
+			attempt:  3,
+			want:     day,
+		},
+		{
+			name:     "custom limit not reached",
+			interval: interval,
+			attempt:  1,
+			max:      time.Second,
+			want:     693147180 * time.Nanosecond,
+		},
+		{
+			// 1s * ln(10) == 2.3s exceeds the custom limit.
+			name:     "custom limit",
+			interval: interval,
+			attempt:  9,
+			max:      time.Second,
+			want:     time.Second,
+		},
+		{
+			name:     "zero interval",
+			interval: 0,
+			attempt:  5,
+			want:     0,
+		},
+		{
+			name:     "negative attempt",
+			interval: interval,
+			attempt:  -1,
+			want:     0,
+		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := Logarithmic{}
+			b := Logarithmic{MaxDelay: c.max}
 			if got := b.Next(c.interval, c.attempt); got != c.want {
 				t.Fatalf("Next(%v, %d) = %v, want %v", c.interval, c.attempt, got, c.want)
 			}

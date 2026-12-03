@@ -6,13 +6,17 @@ import (
 )
 
 func TestPolynomial(t *testing.T) {
-	const interval = time.Second
+	const (
+		interval = time.Second
+		day      = 24 * time.Hour
+	)
 
 	cases := []struct {
 		name     string
 		interval time.Duration
 		attempt  int
 		k        uint64
+		max      time.Duration
 		want     time.Duration
 	}{
 		{
@@ -65,11 +69,55 @@ func TestPolynomial(t *testing.T) {
 			k:        3,
 			want:     800 * time.Millisecond,
 		},
+		{
+			name:     "last attempt under default limit",
+			interval: interval,
+			attempt:  44,
+			k:        3,
+			want:     85184 * interval,
+		},
+		{
+			name:     "over default limit",
+			interval: interval,
+			attempt:  45,
+			k:        3,
+			want:     day,
+		},
+		{
+			name:     "custom limit not reached",
+			interval: interval,
+			attempt:  3,
+			k:        3,
+			max:      time.Minute,
+			want:     27 * interval,
+		},
+		{
+			name:     "custom limit",
+			interval: interval,
+			attempt:  10,
+			k:        3,
+			max:      time.Minute,
+			want:     time.Minute,
+		},
+		{
+			name:     "zero interval",
+			interval: 0,
+			attempt:  5,
+			k:        3,
+			want:     0,
+		},
+		{
+			name:     "negative attempt",
+			interval: interval,
+			attempt:  -1,
+			k:        3,
+			want:     0,
+		},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := Polynomial{K: c.k}
+			b := Polynomial{K: c.k, MaxDelay: c.max}
 			if got := b.Next(c.interval, c.attempt); got != c.want {
 				t.Fatalf("Polynomial{K: %d}.Next(%v, %d) = %v, want %v", c.k, c.interval, c.attempt, got, c.want)
 			}
