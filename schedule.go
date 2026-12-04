@@ -93,13 +93,16 @@ func (s *Schedule) AddRange(raw string, params ScheduleParams) (err error) {
 // Get returns queue params if current time hits to the one of registered ranges.
 // Param schedID indicates which time range hits and contains -1 on miss.
 func (s *Schedule) Get() (params ScheduleParams, schedID int) {
+	return s.get(time.Now())
+}
+
+func (s *Schedule) get(now time.Time) (params ScheduleParams, schedID int) {
+	schedID = -1
 	l := len(s.buf)
 	if l == 0 {
 		return
 	}
-	schedID = -1
 	s.sort()
-	now := time.Now()
 	h, m, sc, ms := now.Hour(), now.Minute(), now.Second(), now.Nanosecond()/1e6
 	t := uint32(h*msHour + m*msMin + sc*msSec + ms)
 	_ = s.buf[l-1]
