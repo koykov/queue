@@ -3,12 +3,18 @@ package queue
 import (
 	"math"
 	"sync/atomic"
+
+	"golang.org/x/sys/cpu"
 )
 
 // Parallel FIFO engine implementation.
 type pfifo struct {
-	pool    []chan item
-	c, o, m uint64
+	pool []chan item
+	m    uint64
+	_    cpu.CacheLinePad
+	c    atomic.Uint64
+	_    cpu.CacheLinePad
+	o    atomic.Uint64
 }
 
 func (e *pfifo) init(config *Config) error {
@@ -20,12 +26,14 @@ func (e *pfifo) init(config *Config) error {
 	for i := uint64(0); i < inst; i++ {
 		e.pool = append(e.pool, make(chan item, cap_))
 	}
-	e.c, e.o, e.m = math.MaxUint64, math.MaxUint64, inst
+	e.c.Store(math.MaxUint64)
+	e.o.Store(math.MaxUint64)
+	e.m = inst
 	return nil
 }
 
 func (e *pfifo) enqueue(itm *item, block bool) bool {
-	idx := atomic.AddUint64(&e.c, 1) % e.m
+	idx := e.c.Add(1) % e.m
 	if !block {
 		select {
 		case e.pool[idx] <- *itm:
@@ -39,7 +47,7 @@ func (e *pfifo) enqueue(itm *item, block bool) bool {
 }
 
 func (e *pfifo) dequeue() (item, bool) {
-	idx := atomic.AddUint64(&e.o, 1) % e.m
+	idx := e.o.Add(1) % e.m
 	itm, ok := <-e.pool[idx]
 	return itm, ok
 }
